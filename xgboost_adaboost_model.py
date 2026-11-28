@@ -729,20 +729,20 @@ plt.savefig('outputs/confusion_matrices.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # 4. Warning cutoff tradeoff (XGBoost): lowering the cutoff catches more heat-risk days
-#    but raises more false alarms
+#    but produces more false positives
 xgb_test_proba = xgb_classifier.predict_proba(X_test)[:, 1]
 cutoffs = np.linspace(0.05, 0.95, 91)
 caught = [((xgb_test_proba >= c) & (y_test_cls.values == 1)).sum() for c in cutoffs]
-false_alarms = [((xgb_test_proba >= c) & (y_test_cls.values == 0)).sum() for c in cutoffs]
+false_positives = [((xgb_test_proba >= c) & (y_test_cls.values == 0)).sum() for c in cutoffs]
 
 plt.figure(figsize=(10, 5.5))
 plt.plot(cutoffs, caught, color='tab:blue', linewidth=2, label='Heat-risk days caught')
-plt.plot(cutoffs, false_alarms, color='tab:red', linewidth=2, label='False alarms')
+plt.plot(cutoffs, false_positives, color='tab:red', linewidth=2, label='False positives')
 plt.axhline(y_test_cls.sum(), color='tab:blue', linestyle=':', linewidth=1,
             label=f'All heat-risk days ({int(y_test_cls.sum())})')
 plt.axvline(xgb_cutoff, color='black', linestyle='--', linewidth=1,
             label=f'Cutoff chosen on validation ({xgb_cutoff:.2f})')
-plt.title('XGBoost Warning Cutoff: Caught Days vs. False Alarms (Test)', fontweight='bold')
+plt.title('XGBoost Warning Cutoff: Caught Days vs. False Positives (Test)', fontweight='bold')
 plt.xlabel('Probability cutoff for issuing a heat-risk warning')
 plt.ylabel('Number of days')
 plt.legend()

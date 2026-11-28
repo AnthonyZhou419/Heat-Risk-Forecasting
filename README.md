@@ -18,7 +18,7 @@ Each model is compared with a baseline: That tomorrow will be the same as today.
 
 **Will tomorrow be a heat-risk day? (classification)**
 
-| Model | Precision | Recall | F1 | Heat-risk days caught (of 281) | False alarms |
+| Model | Precision | Recall | F1 | Heat-risk days caught (of 281) | False positives |
 |---|---|---|---|---|---|
 | Baseline (tomorrow = today) | 0.79 | 0.79 | 0.79 | 221 | 60 |
 | XGBoost | 0.71 | 0.90 | 0.80 | 254 | 102 |
@@ -26,7 +26,7 @@ Each model is compared with a baseline: That tomorrow will be the same as today.
 
 **Takeaways**
 - The heat-index forecast beats the baseline by about 14% on RMSE (6.81 vs. 7.94 °F) and about 9% on MAE (5.06 vs. 5.56 °F). RMSE weighs large misses more heavily, so the bigger RMSE gain means the models help most on days when the weather changes sharply.
-- The heat-risk classifiers are only slightly better than the baseline overall (F1 0.80–0.81 vs. 0.79), but they make a different tradeoff: they catch 33–36 more heat-risk days than the baseline, at the cost of 35–42 more false alarms. Austin heat comes in multi-day spells, so "today was hot" already predicts tomorrow well.
+- The heat-risk classifiers are only slightly better than the baseline overall (F1 0.80–0.81 vs. 0.79), but they make a different tradeoff: they catch 33–36 more heat-risk days than the baseline, at the cost of 35–42 more false positives. Austin heat comes in multi-day spells, so "today was hot" already predicts tomorrow well.
 - Accuracy is about 92% for every model, including the baseline. Heat-risk days are only about 13% of all days, so accuracy says little here. Precision, recall and F1 are the useful measures.
 - Forecasting the change fixed a ceiling on the hottest days. When the regressors predicted the heat index directly, they never went above about 110 °F, so on test days above 108 °F XGBoost was 4.4 °F too low on average. Days that hot were uncommon in the training years (about 5% of days) but twice as common in the test period (about 11%), and tree models can't predict beyond the values they were trained on. The models now predict the change from today and add it to today's heat index, which cut the error on those days to 3.0 °F (the baseline's is 2.4 °F) and improved the overall RMSE from 6.94 to 6.81 °F.
 
@@ -45,12 +45,12 @@ The most recent complete summer in the data. The baseline (gray) is just the act
 ### Heat-risk confusion matrices
 ![Confusion matrices](outputs/confusion_matrices.png)
 
-Rows are what happened and columns are what was predicted. Both models catch more heat-risk days than the baseline (254 and 257 vs. 221 of 281) but raise more false alarms (102 and 95 vs. 60).
+Rows are what happened and columns are what was predicted. Both models catch more heat-risk days than the baseline (254 and 257 vs. 221 of 281) but produce more false positives (102 and 95 vs. 60).
 
 ### Choosing the warning cutoff
 ![Warning cutoff tradeoff](outputs/warning_cutoff_tradeoff.png)
 
-A heat-risk warning goes out when the model's probability is above the cutoff. Lowering the cutoff catches more heat-risk days but raises more false alarms. The dashed line marks the cutoff picked on the validation years (0.30), which catches 254 days with 102 false alarms. A stricter cutoff of 0.79 would catch 214 days with only 50 false alarms.
+A heat-risk warning goes out when the model's probability is above the cutoff. Lowering the cutoff catches more heat-risk days but produces more false positives. The dashed line marks the cutoff picked on the validation years (0.30), which catches 254 days with 102 false positives. A stricter cutoff of 0.79 would catch 214 days with only 50 false positives.
 
 ### Feature importance
 ![Feature importance](outputs/feature_importance.png)
@@ -123,6 +123,6 @@ python xgboost_adaboost_model.py
 
 - One day ahead is hard to beat: Forecasting 2–3 days ahead, where "same as today" gets worse, is where the models are most likely to add value.
 - The start of a heat spell matters most: The baseline always misses the first hot day of a spell. Scoring those days separately would show whether the models give useful warning.
-- Missing a dangerous day is worse than a false alarm: The cutoff is tuned for F1. A warning system might prefer an even lower cutoff that catches more heat-risk days.
+- Missing a dangerous day is worse than a false positive: The cutoff is tuned for F1. A warning system might prefer an even lower cutoff that catches more heat-risk days.
 - The hottest days are still slightly under-forecast: On test days above 108 °F, XGBoost is 2.6 °F lower on average and a bit less accurate than the baseline. Austin's hottest days have become more common than in the training years, so giving recent years more weight could help.
 - Daily heat index: The heat index uses the daily high and the day's average dew point, not the actual humidity at the hottest hour.
