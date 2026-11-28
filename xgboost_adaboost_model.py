@@ -1,13 +1,14 @@
 """XGBoost and AdaBoost models for Austin heat risk prediction.
 
-Trains four models on the SHADE train/validation/test splits:
+Trains four models on the train/validation/test splits made by prepare_data.py:
   - XGBoost and AdaBoost regressors that forecast the next day's heat index
   - XGBoost and AdaBoost classifiers that predict heat risk (0/1)
 
 Inputs:  data/processed/{train,validation,test}_data.csv
 Outputs: models/*.pkl, outputs/predictions_{val,test}.csv, outputs/*.png
 
-Run:  python xgboost_adaboost_model.py
+Run:  python prepare_data.py   (once, or to pull newer NOAA data)
+      python xgboost_adaboost_model.py
 """
 
 import os
@@ -659,6 +660,10 @@ print("=" * 80)
 os.makedirs('models', exist_ok=True)
 os.makedirs('outputs', exist_ok=True)
 
+# Test period for chart titles, e.g. "Nov 2022 – Nov 2026"
+test_dates = pd.to_datetime(test_data.loc[y_test_reg.index, 'Date'])
+test_period = f"{test_dates.min():%b %Y} – {test_dates.max():%b %Y}"
+
 # 1. Predicted vs. actual heat index: one panel per model, so the points don't overlap
 fig, axes = plt.subplots(1, 2, figsize=(13, 6), sharex=True, sharey=True)
 lims = [min(y_test_reg.min(), y_test_pred_xgb_reg.min(), y_test_pred_ada_reg.min()) - 2,
@@ -677,15 +682,18 @@ for ax, name, pred, rmse, mae, color in [
     ax.grid(True, alpha=0.3)
 axes[0].set_ylabel("Predicted heat index tomorrow (°F)")
 
-fig.suptitle('Heat Index Forecast vs. Actual, Test Years 2020–2023', fontweight='bold')
+fig.suptitle(f'Heat Index Forecast vs. Actual, Test Period {test_period}', fontweight='bold')
 plt.tight_layout()
 plt.savefig('outputs/regression_predicted_vs_actual.png', dpi=150, bbox_inches='tight')
 plt.show()
 
-# 2. Summer 2023 day by day: actual vs. XGBoost vs. the "tomorrow = today" baseline.
-#    Each row's forecast is for the NEXT day, so plot it on that day's date
-forecast_dates = pd.to_datetime(test_data.loc[y_test_reg.index, 'Date']) + pd.Timedelta(days=1)
-summer = ((forecast_dates >= '2023-06-01') & (forecast_dates <= '2023-09-30')).values
+# 2. The most recent complete summer, day by day: actual vs. XGBoost vs. the
+#    "tomorrow = today" baseline. Each row's forecast is for the NEXT day, so plot it on
+#    that day's date
+forecast_dates = test_dates + pd.Timedelta(days=1)
+last = forecast_dates.max()
+summer_year = last.year if last >= pd.Timestamp(f"{last.year}-09-30") else last.year - 1
+summer = ((forecast_dates >= f'{summer_year}-06-01') & (forecast_dates <= f'{summer_year}-09-30')).values
 
 plt.figure(figsize=(13, 5))
 plt.plot(forecast_dates[summer], y_test_reg.values[summer], color='black', linewidth=2, label='Actual')
@@ -693,12 +701,12 @@ plt.plot(forecast_dates[summer], y_test_pred_xgb_reg[summer], color='tab:blue', 
 plt.plot(forecast_dates[summer], baseline_reg_pred.values[summer], color='gray', linestyle='--',
          label='Baseline (tomorrow = today)')
 plt.axhline(105, color='tab:red', linestyle=':', linewidth=1.5, label='NWS danger level (105°F)')
-plt.title('Summer 2023: Daily Max Heat Index, Actual vs. Forecast', fontweight='bold')
+plt.title(f'Summer {summer_year}: Daily Max Heat Index, Actual vs. Forecast', fontweight='bold')
 plt.ylabel('Heat index (°F)')
 plt.legend(loc='upper center', bbox_to_anchor=(0.5, -0.08), ncol=4, frameon=False)
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
-plt.savefig('outputs/summer_2023_forecast.png', dpi=150, bbox_inches='tight')
+plt.savefig('outputs/summer_forecast.png', dpi=150, bbox_inches='tight')
 plt.show()
 
 # 3. Confusion matrices: baseline next to both models, on the same color scale
@@ -715,7 +723,7 @@ for ax, (name, cm) in zip(axes, matrices):
     ax.set_title(name)
     ax.set_xlabel('Predicted')
     ax.set_ylabel('Actual')
-fig.suptitle('Heat-Risk Tomorrow: Confusion Matrices, Test Years 2020–2023', fontweight='bold')
+fig.suptitle(f'Heat-Risk Tomorrow: Confusion Matrices, Test Period {test_period}', fontweight='bold')
 plt.tight_layout()
 plt.savefig('outputs/confusion_matrices.png', dpi=150, bbox_inches='tight')
 plt.show()
@@ -766,7 +774,7 @@ risk_days = risk_days.loc[:, risk_days.sum() > 0]
 plt.figure(figsize=(7, 9))
 sns.heatmap(risk_days, annot=True, fmt="d", cmap="YlOrRd",
             linewidths=0.5, cbar_kws={"label": "Heat-risk days"})
-plt.title("Austin Heat-Risk Days by Month, 1999–2023", fontweight="bold")
+plt.title(f"Austin Heat-Risk Days by Month, {dates.min().year}–{dates.max().year}", fontweight="bold")
 plt.xlabel("")
 plt.ylabel("")
 plt.tight_layout()
