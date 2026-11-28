@@ -4,8 +4,6 @@ This project aims to forecast tomorrow's heat index and whether it's a heat-risk
 
 Built as part of the SHADE heat-risk project with the Aggie Data Science Club. This repository contains my part: the XGBoost and AdaBoost models.
 
-![Heat-risk days by month](outputs/heat_risk_heatmap.png)
-
 ## Results (test years 2020–2023)
 
 Each model is compared with a baseline: That tomorrow will be the same as today.
@@ -71,6 +69,14 @@ A day counts as a heat-risk day if either:
 The maximum heat index is calculated with the [NWS heat index formula](https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml), using the daily high and the humidity at that temperature. That humidity is estimated from the dew point, because the dataset only has daily average humidity.
 
 Both models predict tomorrow using only information available by the end of today.
+
+### How often heat-risk days happen
+
+<p align="center">
+  <img src="outputs/heat_risk_heatmap.png" alt="Heat-risk days by month, 1999–2023" width="450">
+</p>
+
+Heat-risk days only occur from May to September, mostly in July and August. Hot summers like 2009, 2011, 2022 and 2023 stand out, and recent summers have more of them, often starting in June. That shift is part of why the models, trained on 1999–2016, under-forecast the hottest days in 2020–2023.
 
 ## Method
 
